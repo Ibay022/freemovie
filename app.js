@@ -1,4 +1,4 @@
-const API_KEY = "ISI_API_KEY_TMDB_KAMU_DI_SINI";
+const API_KEY = "7e586fd48a8a743686c8310bdd46a00b";
 const BASE_URL = "https://api.themoviedb.org/3";
 const IMG_W500 = "https://image.tmdb.org/t/p/w500";
 const IMG_BACKDROP = "https://image.tmdb.org/t/p/w1280";

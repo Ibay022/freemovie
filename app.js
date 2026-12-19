@@ -1,5 +1,4 @@
-const API_KEY = "7e586fd48a8a743686c8310bdd46a00b";
-const BASE_URL = "https://api.themoviedb.org/3";
+const BASE_URL = "https://tmdb-proxy.rifz014-ah.workers.dev"; // proxy Cloudflare Worker (API key disimpan di server)
 const IMG_W500 = "https://image.tmdb.org/t/p/w500";
 const IMG_BACKDROP = "https://image.tmdb.org/t/p/w1280";
 
@@ -7,16 +6,58 @@ let currentSlide = 0;
 let totalSlides = 0;
 let slideInterval;
 
+// ===== Language helpers (window.APP_LANG di-set oleh index.html: "id-ID" / "en-US") =====
+const STRINGS = {
+  "id-ID": {
+    newBadge: "Film Terbaru",
+    release: "Rilis",
+    noOverviewSlide: "Sinopsis belum tersedia dalam bahasa Indonesia.",
+    noOverview: "Sinopsis belum tersedia.",
+    detailBtn: "Lihat Detail & Trailer",
+    posterAlt: "Poster Film",
+    minutes: "menit",
+    cast: "Pemeran",
+    noTrailer: "Trailer belum tersedia.",
+    popular: "Film Populer",
+    searchResult: "Hasil Pencarian",
+    category: "Kategori"
+  },
+  "en-US": {
+    newBadge: "Latest Movie",
+    release: "Release",
+    noOverviewSlide: "Synopsis is not available yet.",
+    noOverview: "Synopsis is not available yet.",
+    detailBtn: "View Details & Trailer",
+    posterAlt: "Movie Poster",
+    minutes: "min",
+    cast: "Cast",
+    noTrailer: "Trailer is not available yet.",
+    popular: "Popular Movies",
+    searchResult: "Search Results",
+    category: "Category"
+  }
+};
+
+const lang = () => window.APP_LANG || "id-ID";
+const t = (key) => (STRINGS[lang()] || STRINGS["id-ID"])[key];
+
+// ===== State supaya bisa di-render ulang saat ganti bahasa =====
+let trendingWindow = "day";
+let catalogState = { type: "popular" };   // popular | search | genre
+let openMovieId = null;
+
 // 1. Load Hero Slider (Film Terbaru / Now Playing)
 async function loadHeroSlider() {
-  const res = await fetch(`${BASE_URL}/movie/now_playing?api_key=${API_KEY}&language=id-ID&page=1`);
+  const res = await fetch(`${BASE_URL}/movie/now_playing?language=${lang()}&page=1`);
   const data = await res.json();
   const movies = (data.results || []).slice(0, 5);
   totalSlides = movies.length;
+  currentSlide = 0;
 
   const wrapper = document.getElementById("slidesWrapper");
   const dots = document.getElementById("sliderDots");
   wrapper.innerHTML = "";
+  wrapper.style.transform = "translateX(0)";
   dots.innerHTML = "";
 
   movies.forEach((m, i) => {
@@ -26,11 +67,11 @@ async function loadHeroSlider() {
     slide.style.backgroundImage = `url('${bg}')`;
     slide.innerHTML = `
       <div class="slide-content">
-        <span class="badge-new">Film Terbaru</span>
+        <span class="badge-new">${t("newBadge")}</span>
         <h1>${m.title}</h1>
-        <div class="slide-meta">⭐ ${m.vote_average.toFixed(1)} / 10 &bull; Rilis: ${m.release_date || "-"}</div>
-        <p class="slide-overview">${m.overview || "Sinopsis belum tersedia dalam bahasa Indonesia."}</p>
-        <button class="btn-primary" onclick="openMovieDetail(${m.id})">Lihat Detail & Trailer</button>
+        <div class="slide-meta">⭐ ${m.vote_average.toFixed(1)} / 10 &bull; ${t("release")}: ${m.release_date || "-"}</div>
+        <p class="slide-overview">${m.overview || t("noOverviewSlide")}</p>
+        <button class="btn-primary" onclick="openMovieDetail(${m.id})">${t("detailBtn")}</button>
       </div>
     `;
     wrapper.appendChild(slide);
@@ -45,6 +86,7 @@ async function loadHeroSlider() {
 }
 
 function goToSlide(index) {
+  if (!totalSlides) return;
   currentSlide = (index + totalSlides) % totalSlides;
   document.getElementById("slidesWrapper").style.transform = `translateX(-${currentSlide * 100}%)`;
   document.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === currentSlide));
@@ -63,15 +105,27 @@ heroEl.addEventListener("mouseenter", () => clearInterval(slideInterval));
 heroEl.addEventListener("mouseleave", startAutoSlide);
 
 // 2. Load Trending Row
-async function loadTrending(timeWindow = "day") {
-  const res = await fetch(`${BASE_URL}/trending/movie/${timeWindow}?api_key=${API_KEY}&language=id-ID`);
+async function loadTrending(timeWindow = trendingWindow) {
+  trendingWindow = timeWindow;
+  const res = await fetch(`${BASE_URL}/trending/movie/${timeWindow}?language=${lang()}`);
   const data = await res.json();
   renderCards(data.results || [], "trendingRow");
 }
 
 // 3. Load Popular / Search / Genre
-async function loadMovies(url, titleText) {
-  document.getElementById("katalogTitle").textContent = titleText;
+async function loadCatalog() {
+  let url, title;
+  if (catalogState.type === "search") {
+    url = `${BASE_URL}/search/movie?query=${encodeURIComponent(catalogState.q)}&language=${lang()}`;
+    title = `${t("searchResult")}: "${catalogState.q}"`;
+  } else if (catalogState.type === "genre") {
+    url = `${BASE_URL}/discover/movie?with_genres=${catalogState.genre}&language=${lang()}`;
+    title = `${t("category")}: ${catalogState.name}`;
+  } else {
+    url = `${BASE_URL}/movie/popular?language=${lang()}&page=1`;
+    title = t("popular");
+  }
+  document.getElementById("katalogTitle").textContent = title;
   const res = await fetch(url);
   const data = await res.json();
   renderCards(data.results || [], "movieGrid");
@@ -85,7 +139,7 @@ function renderCards(movies, containerId) {
     return `
       <article class="movie-card" onclick="openMovieDetail(${m.id})">
         <div class="poster-wrap">
-          <img src="${poster}" alt="Poster Film ${m.title}" loading="lazy" />
+          <img src="${poster}" alt="${t("posterAlt")} ${m.title}" loading="lazy" />
           <div class="rating-badge">${score}%</div>
         </div>
         <div class="card-info">
@@ -99,7 +153,8 @@ function renderCards(movies, containerId) {
 
 // 4. Modal Detail + Trailer YouTube + Dynamic SEO Schema
 async function openMovieDetail(id) {
-  const res = await fetch(`${BASE_URL}/movie/${id}?api_key=${API_KEY}&language=id-ID&append_to_response=videos,credits`);
+  openMovieId = id;
+  const res = await fetch(`${BASE_URL}/movie/${id}?language=${lang()}&append_to_response=videos,credits`);
   const m = await res.json();
 
   // Inject Schema JSON-LD untuk SEO
@@ -113,27 +168,40 @@ async function openMovieDetail(id) {
     "aggregateRating": { "@type": "AggregateRating", "ratingValue": m.vote_average, "bestRating": "10", "ratingCount": m.vote_count }
   });
 
-  const trailer = (m.videos?.results || []).find(v => v.site === "YouTube" && v.type === "Trailer");
+  // Trailer: cari yang sesuai bahasa dulu, kalau tidak ada fallback ke bahasa Inggris
+  let videos = m.videos?.results || [];
+  if (!videos.some(v => v.site === "YouTube" && v.type === "Trailer")) {
+    try {
+      const r2 = await fetch(`${BASE_URL}/movie/${id}/videos?language=en-US`);
+      const d2 = await r2.json();
+      videos = d2.results || [];
+    } catch (e) {}
+  }
+  const trailer = videos.find(v => v.site === "YouTube" && v.type === "Trailer");
   const cast = (m.credits?.cast || []).slice(0, 5).map(c => c.name).join(", ");
   const poster = m.poster_path ? `${IMG_W500}${m.poster_path}` : "";
 
   document.getElementById("modalBody").innerHTML = `
     <div class="modal-grid">
-      <img src="${poster}" alt="Poster ${m.title}" class="modal-poster" />
+      <img src="${poster}" alt="${t("posterAlt")} ${m.title}" class="modal-poster" />
       <div>
         <h2>${m.title} (${(m.release_date || "").slice(0,4)})</h2>
-        <p style="color:var(--tmdb-mint); margin:6px 0; font-weight:600;">⭐ ${m.vote_average.toFixed(1)}/10 &bull; ${m.runtime || "-"} menit</p>
-        <p style="margin:10px 0; color:#e2e8f0;">${m.overview || "Sinopsis belum tersedia."}</p>
-        <p style="font-size:0.85rem; color:var(--text-muted);"><strong>Pemeran:</strong> ${cast || "-"}</p>
+        <p style="color:var(--tmdb-mint); margin:6px 0; font-weight:600;">⭐ ${m.vote_average.toFixed(1)}/10 &bull; ${m.runtime || "-"} ${t("minutes")}</p>
+        <p style="margin:10px 0; color:#e2e8f0;">${m.overview || t("noOverview")}</p>
+        <p style="font-size:0.85rem; color:var(--text-muted);"><strong>${t("cast")}:</strong> ${cast || "-"}</p>
       </div>
     </div>
-    ${trailer ? `<iframe class="trailer-frame" src="https://www.youtube.com/embed/${trailer.key}" allowfullscreen></iframe>` : `<p style="margin-top:16px; color:var(--text-muted);">Trailer belum tersedia.</p>`}
+    ${trailer ? `<iframe class="trailer-frame" src="https://www.youtube.com/embed/${trailer.key}" allowfullscreen></iframe>` : `<p style="margin-top:16px; color:var(--text-muted);">${t("noTrailer")}</p>`}
   `;
   document.getElementById("movieModal").classList.add("open");
 }
 
-document.getElementById("modalClose").onclick = () => document.getElementById("movieModal").classList.remove("open");
-document.getElementById("movieModal").onclick = (e) => { if (e.target.id === "movieModal") e.target.classList.remove("open"); };
+function closeModal() {
+  openMovieId = null;
+  document.getElementById("movieModal").classList.remove("open");
+}
+document.getElementById("modalClose").onclick = closeModal;
+document.getElementById("movieModal").onclick = (e) => { if (e.target.id === "movieModal") closeModal(); };
 
 // Event Listeners
 document.querySelectorAll(".toggle-btn").forEach(btn => {
@@ -144,20 +212,32 @@ document.querySelectorAll(".toggle-btn").forEach(btn => {
   };
 });
 
-document.getElementById("searchBtn").onclick = () => {
+function doSearch() {
   const q = document.getElementById("searchInput").value.trim();
   if (!q) return;
-  loadMovies(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(q)}&language=id-ID`, `Hasil Pencarian: "${q}"`);
+  catalogState = { type: "search", q };
+  loadCatalog();
   document.getElementById("katalog").scrollIntoView({ behavior: "smooth" });
-};
+}
+document.getElementById("searchBtn").onclick = doSearch;
+document.getElementById("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
 
 document.querySelectorAll("[data-genre]").forEach(link => {
   link.onclick = () => {
-    loadMovies(`${BASE_URL}/discover/movie?api_key=${API_KEY}&with_genres=${link.dataset.genre}&language=id-ID`, `Kategori: ${link.textContent}`);
+    catalogState = { type: "genre", genre: link.dataset.genre, name: link.textContent };
+    loadCatalog();
   };
+});
+
+// Ganti bahasa -> muat ulang semua konten dengan bahasa baru
+window.addEventListener("langchange", () => {
+  loadHeroSlider();
+  loadTrending();
+  loadCatalog();
+  if (openMovieId) openMovieDetail(openMovieId);
 });
 
 // Init
 loadHeroSlider();
 loadTrending("day");
-loadMovies(`${BASE_URL}/movie/popular?api_key=${API_KEY}&language=id-ID&page=1`, "Film Populer");
+loadCatalog();

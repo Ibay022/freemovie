@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FreeMovie — Katalog Film Terbaru, Sinopsis & Trailer HD</title>
-  <meta name="description" content="Temukan film terbaru, sinopsis lengkap bahasa Indonesia, rating TMDB, daftar pemain, dan trailer resmi di FreeMovie.web.id." />
+  <title data-i18n="title">FreeMovie — Katalog Film Terbaru, Sinopsis & Trailer HD</title>
+  <meta id="metaDesc" name="description" content="Temukan film terbaru, sinopsis lengkap bahasa Indonesia, rating TMDB, daftar pemain, dan trailer resmi di FreeMovie.web.id." />
   <link rel="canonical" href="https://freemovie.web.id/" />
 
   <!-- Open Graph (Share WA / FB / Telegram) -->
-  <meta property="og:title" content="FreeMovie.web.id — Katalog Film Terbaru & Trailer HD" />
-  <meta property="og:description" content="Database film terbaru, sinopsis, rating, dan trailer resmi." />
+  <meta id="ogTitle" property="og:title" content="FreeMovie.web.id — Katalog Film Terbaru & Trailer HD" />
+  <meta id="ogDesc" property="og:description" content="Database film terbaru, sinopsis, rating, dan trailer resmi." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://freemovie.web.id/" />
 
@@ -23,14 +23,14 @@
       <div class="nav-left">
         <a href="index.html" class="logo">FREEMOVIE<span></span></a>
         <nav class="nav-links">
-          <a href="#trending">Trending</a>
-          <a href="#katalog">Film Terbaru</a>
+          <a href="#trending" data-i18n="nav_trending">Trending</a>
+          <a href="#katalog" data-i18n="nav_latest">Film Terbaru</a>
           <a href="#katalog" data-genre="27">Horror</a>
           <a href="#katalog" data-genre="28">Action</a>
         </nav>
       </div>
       <div class="nav-right">
-        <span class="lang-badge">ID</span>
+        <button type="button" class="lang-badge" id="langBadge" title="Switch language" aria-label="Switch language" style="cursor:pointer">ID</button>
       </div>
     </div>
   </header>
@@ -38,16 +38,16 @@
   <!-- Search Bar Lebar -->
   <section class="search-strip">
     <div class="search-container">
-      <input type="text" id="searchInput" placeholder="Cari film, judul, atau kata kunci..." autocomplete="off" />
-      <button id="searchBtn">Cari</button>
+      <input type="text" id="searchInput" placeholder="Cari film, judul, atau kata kunci..." data-i18n-placeholder="search_ph" autocomplete="off" />
+      <button id="searchBtn" data-i18n="search_btn">Cari</button>
     </div>
   </section>
 
   <!-- Hero Banner Slider (Film Terbaru) -->
   <section class="hero-slider" id="heroSlider">
     <div class="slides-wrapper" id="slidesWrapper"></div>
-    <button class="slider-btn prev" id="prevSlide" aria-label="Sebelumnya">&#10094;</button>
-    <button class="slider-btn next" id="nextSlide" aria-label="Berikutnya">&#10095;</button>
+    <button class="slider-btn prev" id="prevSlide" aria-label="Sebelumnya" data-i18n-aria="prev">&#10094;</button>
+    <button class="slider-btn next" id="nextSlide" aria-label="Berikutnya" data-i18n-aria="next">&#10095;</button>
     <div class="slider-dots" id="sliderDots"></div>
   </section>
 
@@ -57,8 +57,8 @@
       <div class="section-header">
         <h2>Trending</h2>
         <div class="toggle-group">
-          <button class="toggle-btn active" data-time="day">Today</button>
-          <button class="toggle-btn" data-time="week">This Week</button>
+          <button class="toggle-btn active" data-time="day" data-i18n="today">Today</button>
+          <button class="toggle-btn" data-time="week" data-i18n="week">This Week</button>
         </div>
       </div>
       <div class="trending-row" id="trendingRow"></div>
@@ -67,7 +67,7 @@
     <!-- Grid Katalog / Hasil Pencarian -->
     <section id="katalog" class="section-block">
       <div class="section-header">
-        <h2 id="katalogTitle">Film Populer</h2>
+        <h2 id="katalogTitle" data-i18n="popular">Film Populer</h2>
       </div>
       <div class="movie-grid" id="movieGrid"></div>
     </section>
@@ -82,9 +82,68 @@
   </div>
 
   <footer class="footer">
-    <p>&copy; 2026 <strong>freemovie.web.id</strong> — Data film disediakan oleh TMDB API.</p>
+    <p>&copy; 2026 <strong>freemovie.web.id</strong> <span data-i18n="footer">— Data film disediakan oleh TMDB API.</span></p>
   </footer>
 
+
+  <script>
+    // ===== Language switcher (ID <-> US) =====
+    const I18N = {
+      id: {
+        code: 'ID', htmlLang: 'id', tmdb: 'id-ID',
+        title: 'FreeMovie — Katalog Film Terbaru, Sinopsis & Trailer HD',
+        desc: 'Temukan film terbaru, sinopsis lengkap bahasa Indonesia, rating TMDB, daftar pemain, dan trailer resmi di FreeMovie.web.id.',
+        ogTitle: 'FreeMovie.web.id — Katalog Film Terbaru & Trailer HD',
+        ogDesc: 'Database film terbaru, sinopsis, rating, dan trailer resmi.',
+        nav_trending: 'Trending', nav_latest: 'Film Terbaru',
+        search_ph: 'Cari film, judul, atau kata kunci...', search_btn: 'Cari',
+        prev: 'Sebelumnya', next: 'Berikutnya',
+        today: 'Hari Ini', week: 'Minggu Ini', popular: 'Film Populer',
+        footer: '— Data film disediakan oleh TMDB API.'
+      },
+      en: {
+        code: 'US', htmlLang: 'en', tmdb: 'en-US',
+        title: 'FreeMovie — Latest Movie Catalog, Synopses & HD Trailers',
+        desc: 'Discover the latest movies, full synopses, TMDB ratings, cast lists, and official trailers on FreeMovie.web.id.',
+        ogTitle: 'FreeMovie.web.id — Latest Movie Catalog & HD Trailers',
+        ogDesc: 'Database of the latest movies, synopses, ratings, and official trailers.',
+        nav_trending: 'Trending', nav_latest: 'Latest Movies',
+        search_ph: 'Search movies, titles, or keywords...', search_btn: 'Search',
+        prev: 'Previous', next: 'Next',
+        today: 'Today', week: 'This Week', popular: 'Popular Movies',
+        footer: '— Movie data provided by the TMDB API.'
+      }
+    };
+
+    function applyLang(key) {
+      const t = I18N[key] || I18N.id;
+      document.documentElement.lang = t.htmlLang;
+      document.title = t.title;
+      document.getElementById('metaDesc').setAttribute('content', t.desc);
+      document.getElementById('ogTitle').setAttribute('content', t.ogTitle);
+      document.getElementById('ogDesc').setAttribute('content', t.ogDesc);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (t[el.dataset.i18n] && el.tagName !== 'TITLE') el.textContent = t[el.dataset.i18n];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t[el.dataset.i18nPlaceholder]);
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t[el.dataset.i18nAria]));
+      document.getElementById('langBadge').textContent = t.code;
+
+      // Dipakai app.js: window.APP_LANG -> parameter "language" di TMDB API
+      window.APP_LANG = t.tmdb;
+      try { localStorage.setItem('fm_lang', key); } catch (e) {}
+      window.dispatchEvent(new CustomEvent('langchange', { detail: { lang: key, tmdb: t.tmdb } }));
+    }
+
+    let currentLang = 'id';
+    try { currentLang = localStorage.getItem('fm_lang') || 'id'; } catch (e) {}
+    window.APP_LANG = (I18N[currentLang] || I18N.id).tmdb;   // set sebelum app.js jalan
+    document.getElementById('langBadge').addEventListener('click', () => {
+      currentLang = currentLang === 'id' ? 'en' : 'id';
+      applyLang(currentLang);
+    });
+    applyLang(currentLang);
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -54,7 +54,7 @@ function slugify(t) {
     .replace(/-+$/, "");
   return s || "film";
 }
-const filmUrl = (m) => `/film/${m.id}-${slugify(m.title)}`;
+const filmUrl = (m) => `${lang() === "en-US" ? "/en" : ""}/film/${m.id}-${slugify(m.title)}`;
 
 // ===== State supaya bisa di-render ulang saat ganti bahasa =====
 let trendingWindow = "day";

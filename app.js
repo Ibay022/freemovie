@@ -83,7 +83,7 @@ async function loadHeroSlider() {
     slide.innerHTML = `
       <div class="slide-content">
         <span class="badge-new">${t("newBadge")}</span>
-        <h1>${m.title}</h1>
+        <p class="slide-title" role="heading" aria-level="2">${m.title}</p>
         <div class="slide-meta">⭐ ${m.vote_average.toFixed(1)} / 10 &bull; ${t("release")}: ${m.release_date || "-"}</div>
         <p class="slide-overview">${m.overview || t("noOverviewSlide")}</p>
         <a class="btn-primary" href="${filmUrl(m)}" style="display:inline-block;text-decoration:none">${t("detailBtn")}</a>

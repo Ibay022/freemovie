@@ -41,6 +41,21 @@ const STRINGS = {
 const lang = () => window.APP_LANG || "id-ID";
 const t = (key) => (STRINGS[lang()] || STRINGS["id-ID"])[key];
 
+
+// Slug untuk URL halaman film (HARUS sama dengan slugify di Worker)
+function slugify(t) {
+  const s = String(t || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return s || "film";
+}
+const filmUrl = (m) => `/film/${m.id}-${slugify(m.title)}`;
+
 // ===== State supaya bisa di-render ulang saat ganti bahasa =====
 let trendingWindow = "day";
 let catalogState = { type: "popular" };   // popular | search | genre
@@ -71,7 +86,7 @@ async function loadHeroSlider() {
         <h1>${m.title}</h1>
         <div class="slide-meta">⭐ ${m.vote_average.toFixed(1)} / 10 &bull; ${t("release")}: ${m.release_date || "-"}</div>
         <p class="slide-overview">${m.overview || t("noOverviewSlide")}</p>
-        <button class="btn-primary" onclick="openMovieDetail(${m.id})">${t("detailBtn")}</button>
+        <a class="btn-primary" href="${filmUrl(m)}" style="display:inline-block;text-decoration:none">${t("detailBtn")}</a>
       </div>
     `;
     wrapper.appendChild(slide);
@@ -137,7 +152,7 @@ function renderCards(movies, containerId) {
     const poster = m.poster_path ? `${IMG_W500}${m.poster_path}` : "https://via.placeholder.com/300x450?text=No+Poster";
     const score = Math.round((m.vote_average || 0) * 10);
     return `
-      <article class="movie-card" onclick="openMovieDetail(${m.id})">
+      <a class="movie-card" href="${filmUrl(m)}" style="display:block;text-decoration:none;color:inherit">
         <div class="poster-wrap">
           <img src="${poster}" alt="${t("posterAlt")} ${m.title}" loading="lazy" />
           <div class="rating-badge">${score}%</div>
@@ -146,7 +161,7 @@ function renderCards(movies, containerId) {
           <div class="card-title" title="${m.title}">${m.title}</div>
           <div class="card-date">${m.release_date || "-"}</div>
         </div>
-      </article>
+      </a>
     `;
   }).join("");
 }
